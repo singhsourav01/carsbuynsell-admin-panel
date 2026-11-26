@@ -111,7 +111,9 @@ export function SubscriptionModal({ visible, onClose, onSuccess, planType = "auc
   const DISPLAY_USES = 3;
 
   // For sell planType, always show the payment option regardless of activeSub
-  const showPaymentOption = planType === "sell" || !activeSub;
+  // Also when every slot of the current subscription is in use: buying a new one adds more slots
+  const slotsFull = hasActiveSub && !!activeSub?.slots_exhausted;
+  const showPaymentOption = planType === "sell" || !activeSub || slotsFull;
 
   const handleSubscribe = () => {
     if (subscribing) return;
@@ -187,7 +189,9 @@ export function SubscriptionModal({ visible, onClose, onSuccess, planType = "auc
                 {planType === "sell" ? "Sell Your Vehicle" : "Unlock Vehicle Actions"}
               </Text>
               <Text style={styles.subtitle}>
-                {subChecked && hasActiveSub
+                {subChecked && slotsFull && planType !== "sell"
+                  ? "All your slots are in use — buy a new subscription for more"
+                  : subChecked && hasActiveSub
                   ? `${activeSub!.sub_remaining_uses ?? activeSub!.remaining_uses ?? 'Active'} engagements available`
                   : planType === "sell"
                     ? "List your vehicle in the marketplace"
@@ -205,7 +209,7 @@ export function SubscriptionModal({ visible, onClose, onSuccess, planType = "auc
                 <ActivityIndicator size="large" color={Colors.primary} />
                 <Text style={{ marginTop: 10, color: Colors.textSecondary }}>Checking subscription...</Text>
               </View>
-            ) : hasActiveSub && planType !== "sell" ? (
+            ) : hasActiveSub && planType !== "sell" && !slotsFull ? (
               <View>
                 <View style={styles.activeCard}>
                   <LinearGradient
@@ -292,7 +296,9 @@ export function SubscriptionModal({ visible, onClose, onSuccess, planType = "auc
                   <Text style={styles.infoText}>
                     {planType === "sell"
                       ? `Your vehicle will be visible to buyers for ${defaultPlan.sp_duration || 365} days. Admin will review and approve your listing within 24 hours.`
-                      : `Each auction you bid in occupies one slot, up to ${DISPLAY_USES} at a time. A slot is freed automatically when that auction ends. Buy Now requests don't use a slot.`}
+                      : slotsFull
+                        ? `All your slots are in use. Buying this subscription adds ${DISPLAY_USES} more slots, valid for ${defaultPlan.sp_duration || 365} days.`
+                        : `Each auction you bid in and each Buy Now request occupies one slot, up to ${DISPLAY_USES} at a time. A slot is freed automatically when an auction you don't win ends.`}
                   </Text>
                 </View>
               </View>

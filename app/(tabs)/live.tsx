@@ -15,7 +15,7 @@ import { SubscriptionModal } from "@/components/SubscriptionModal";
 import { ListingSearchFilters, type ListingCategory, type VehicleFilters } from "@/components/ListingSearchFilters";
 import { formatCurrency, isAuctionEnded } from "@/utils/formatters";
 import { apiRequestDirect } from "@/lib/auth";
-import { canBidOn, fetchMySubscription, getSlots, SLOTS_FULL_MESSAGE, type ActiveSubscription } from "@/lib/subscription";
+import { alertSlotsFull, canBidOn, fetchMySubscription, getSlots, type ActiveSubscription } from "@/lib/subscription";
 
 const EMPTY_FILTERS: VehicleFilters = {
   fuelType: [],
@@ -226,12 +226,8 @@ export default function LiveScreen() {
       if (sub && canBidOn(sub, auction.lst_id)) {
         setBidVisible(true);
       } else if (sub) {
-        // Subscribed but all 3 slots are occupied — wait, don't repurchase
-        Alert.alert(
-          "Slots Full",
-          SLOTS_FULL_MESSAGE,
-          [{ text: "OK" }]
-        );
+        // Subscribed but all slots are occupied — offer a new subscription
+        alertSlotsFull(() => setSubVisible(true));
       } else {
         setSubVisible(true);
       }

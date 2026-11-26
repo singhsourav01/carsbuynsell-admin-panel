@@ -1,3 +1,4 @@
+import { Alert } from "react-native";
 import { apiRequestDirect } from "./auth";
 import RazorpayCheckout from "react-native-razorpay";
 
@@ -108,7 +109,15 @@ export function canBidOn(sub: ActiveSubscription, listingId: string): boolean {
 }
 
 export const SLOTS_FULL_MESSAGE =
-    "All 3 of your slots are in use by active auctions and Buy Now requests. Wait for one of them to end first.";
+    "All your slots are in use by active auctions and Buy Now requests. Wait for an auction to end, or buy a new subscription for more slots.";
+
+/** "Slots full" alert that lets the user buy another subscription (opens the subscribe modal). */
+export function alertSlotsFull(onBuy: () => void) {
+    Alert.alert("Slots Full", SLOTS_FULL_MESSAGE, [
+        { text: "Not now", style: "cancel" },
+        { text: "Buy Subscription", onPress: onBuy },
+    ]);
+}
 
 /**
  * GET /user/subscriptions/plans

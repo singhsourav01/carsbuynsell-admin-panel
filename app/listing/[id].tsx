@@ -21,7 +21,7 @@ import { CountdownTimer } from "@/components/CountdownTimer";
 import { apiRequestDirect, getToken } from "@/lib/auth";
 import { SubscriptionModal } from "@/components/SubscriptionModal";
 import { BuyConfirmModal } from "@/components/BuyConfirmModal";
-import { canBidOn, fetchMySubscription, SLOTS_FULL_MESSAGE } from "@/lib/subscription";
+import { alertSlotsFull, canBidOn, fetchMySubscription } from "@/lib/subscription";
 
 const { width } = Dimensions.get("window");
 
@@ -164,9 +164,9 @@ export default function ListingDetailScreen() {
                 }
                 setPendingAction(null);
             } else if (sub) {
-                // Subscribed but all 3 slots occupied — wait, don't repurchase
-                setPendingAction(null);
-                Alert.alert("Slots Full", SLOTS_FULL_MESSAGE, [{ text: "OK" }]);
+                // Subscribed but all slots occupied — offer a new subscription (pendingAction
+                // stays set so the action continues after a successful purchase)
+                alertSlotsFull(() => setSubVisible(true));
             } else {
                 // No subscription — show subscribe modal
                 setSubVisible(true);
