@@ -489,7 +489,7 @@ export default function ProfileScreen() {
                 </View>
                 <Text style={styles.subTitle}>Subscription</Text>
                 <Text style={styles.subExpiry}>
-                  Bidding in {getSlots(subscription).used} of {getSlots(subscription).total} auctions
+                  Using {getSlots(subscription).used} of {getSlots(subscription).total} slots
                 </Text>
               </View>
               <View style={styles.subCountWrap}>

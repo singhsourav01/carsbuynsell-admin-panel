@@ -149,11 +149,11 @@ export default function ListingDetailScreen() {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         setPendingAction(action);
 
-        // Buy Now needs only an active subscription; bidding also needs a free slot
+        // Both bidding and Buy Now need an active subscription and a free slot
         try {
             const sub = await fetchMySubscription();
 
-            if (sub && (action === "buy" || canBidOn(sub, String(id)))) {
+            if (sub && canBidOn(sub, String(id))) {
                 if (action === "buy") {
                     setBuyConfirmVisible(true);
                 } else if (action === "bid") {

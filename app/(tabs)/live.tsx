@@ -182,12 +182,22 @@ export default function LiveScreen() {
   const showSlotDetails = useCallback(() => {
     if (!mySub) { setSubVisible(true); return; }
     const { used, total, available } = getSlots(mySub);
-    const titles = (mySub.engagements ?? []).map(e => `• ${e.listing?.lst_title ?? "Auction"}`).join("\n");
+    const now = Date.now();
+    const engs = mySub.engagements ?? [];
+    // An auction that has already ended but still holds a slot is one the user won
+    const isWon = (e: (typeof engs)[number]) =>
+      e.eng_type === "AUCTION" && !!e.listing?.lst_auction_end &&
+      new Date(e.listing.lst_auction_end).getTime() <= now;
+    const titles = engs.map(e => {
+      const tag = e.eng_type === "BUY_NOW" ? " (Buy Now)" : isWon(e) ? " (Won)" : "";
+      return `• ${e.listing?.lst_title ?? "Vehicle"}${tag}`;
+    }).join("\n");
     Alert.alert(
       `${available} of ${total} slots free`,
-      `You can bid in up to ${total} auctions at a time. You are in ${used}.` +
+      `You can be in up to ${total} auctions / Buy Now requests at a time. You are in ${used}.` +
         (titles ? `\n\n${titles}` : "") +
-        "\n\nA slot frees up automatically when that auction ends.",
+        "\n\nA slot frees up automatically when an auction you didn't win ends. " +
+        "Auctions you win and Buy Now purchases keep their slot.",
     );
   }, [mySub]);
 

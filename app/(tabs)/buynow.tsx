@@ -14,7 +14,7 @@ import { formatCurrency } from "@/utils/formatters";
 import { apiRequestDirect } from "@/lib/auth";
 import { SubscriptionModal } from "@/components/SubscriptionModal";
 import { BuyConfirmModal } from "@/components/BuyConfirmModal";
-import { fetchMySubscription } from "@/lib/subscription";
+import { canBidOn, fetchMySubscription, SLOTS_FULL_MESSAGE } from "@/lib/subscription";
 import { ListingSearchFilters, type ListingCategory, type VehicleFilters } from "@/components/ListingSearchFilters";
 
 const EMPTY_FILTERS: VehicleFilters = {
@@ -136,15 +136,11 @@ export default function BuyNowScreen() {
       const sub = await fetchMySubscription();
       console.log("[DEBUG-SUB] buynow.tsx Subscription:", sub);
 
-      const remainingUses =
-        sub?.sub_remaining_uses ??
-        sub?.remaining_uses ??
-        0;
-
-      console.log("[DEBUG-SUB] buynow.tsx remainingUses:", remainingUses);
-
-      if (sub && remainingUses > 0) {
+      if (sub && canBidOn(sub, String(item.lst_id))) {
         setConfirmVisible(true);
+      } else if (sub) {
+        // Subscribed but all slots occupied — wait, don't repurchase
+        Alert.alert("Slots Full", SLOTS_FULL_MESSAGE, [{ text: "OK" }]);
       } else {
         setSubVisible(true);
       }

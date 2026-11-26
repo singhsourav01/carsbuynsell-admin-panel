@@ -191,7 +191,7 @@ export function SubscriptionModal({ visible, onClose, onSuccess, planType = "auc
                   ? `${activeSub!.sub_remaining_uses ?? activeSub!.remaining_uses ?? 'Active'} engagements available`
                   : planType === "sell"
                     ? "List your vehicle in the marketplace"
-                    : "3 active vehicle engagements at a time"}
+                    : "3 auctions / Buy Now requests at a time"}
               </Text>
             </View>
             <Pressable onPress={onClose} style={styles.closeBtn}>
@@ -259,7 +259,7 @@ export function SubscriptionModal({ visible, onClose, onSuccess, planType = "auc
                   </View>
                   <Text style={styles.planName}>{defaultPlan.sp_name}</Text>
                   <Text style={styles.planDesc}>
-                    {defaultPlan.sp_description || (planType === "sell" ? `List your vehicle for ${defaultPlan.sp_duration || 365} days` : `Bid in up to ${DISPLAY_USES} auctions at a time, unlimited Buy Now requests`)}
+                    {defaultPlan.sp_description || (planType === "sell" ? `List your vehicle for ${defaultPlan.sp_duration || 365} days` : `Join up to ${DISPLAY_USES} auctions or Buy Now requests at a time`)}
                   </Text>
                   <View style={styles.priceRow}>
                     <Text style={styles.priceCur}>₹</Text>
@@ -273,9 +273,9 @@ export function SubscriptionModal({ visible, onClose, onSuccess, planType = "auc
                     { icon: "shield-checkmark", text: "Secure Razorpay payment" },
                     { icon: "people", text: "Reach thousands of potential buyers" },
                   ] : [
-                    { icon: "flash", text: `Join up to ${DISPLAY_USES} auctions at a time` },
+                    { icon: "flash", text: `Join up to ${DISPLAY_USES} auctions / Buy Now requests at a time` },
                     { icon: "shield-checkmark", text: "Secure Razorpay payment" },
-                    { icon: "time", text: "Slots restore when your active auction ends" },
+                    { icon: "time", text: "Slots restore when an auction you don't win ends" },
                     { icon: "car-sport", text: "Access all live auctions & buy now listings" },
                   ]).map(({ icon, text }) => (
                     <View key={text} style={styles.featureRow}>

@@ -95,9 +95,10 @@ export async function fetchMySubscription(): Promise<ActiveSubscription | null> 
 }
 
 /**
- * Bidding on a new auction needs a free slot (max 3 at a time). Bidding again
- * on an auction the user already joined does not use another slot.
- * Buy Now only needs an active subscription and never uses a slot.
+ * Bidding on a new auction or requesting a Buy Now vehicle needs a free slot
+ * (max 3 at a time, shared). Bidding again on an auction the user already
+ * joined does not use another slot. Buy Now slots free up when the listing
+ * stops being active.
  */
 export function canBidOn(sub: ActiveSubscription, listingId: string): boolean {
     const alreadyJoined = sub.engagements?.some(
@@ -107,7 +108,7 @@ export function canBidOn(sub: ActiveSubscription, listingId: string): boolean {
 }
 
 export const SLOTS_FULL_MESSAGE =
-    "You are already in 3 active auctions. Wait for one of them to end before bidding on a new one.";
+    "All 3 of your slots are in use by active auctions and Buy Now requests. Wait for one of them to end first.";
 
 /**
  * GET /user/subscriptions/plans
