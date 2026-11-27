@@ -21,6 +21,7 @@ import { CountdownTimer } from "@/components/CountdownTimer";
 import { apiRequestDirect, getToken } from "@/lib/auth";
 import { SubscriptionModal } from "@/components/SubscriptionModal";
 import { BuyConfirmModal } from "@/components/BuyConfirmModal";
+import { ImageViewerModal } from "@/components/ImageViewerModal";
 import { alertSlotsFull, canBidOn, fetchMySubscription } from "@/lib/subscription";
 
 const { width } = Dimensions.get("window");
@@ -40,6 +41,8 @@ export default function ListingDetailScreen() {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [activeImageIdx, setActiveImageIdx] = useState(0);
+    const [viewerVisible, setViewerVisible] = useState(false);
+    const [viewerIndex, setViewerIndex] = useState(0);
     const [buyConfirmVisible, setBuyConfirmVisible] = useState(false);
     const [isBuying, setIsBuying] = useState(false);
     const [subVisible, setSubVisible] = useState(false);
@@ -297,13 +300,18 @@ export default function ListingDetailScreen() {
                             }}
                         >
                             {galleryImages.map((uri: string, i: number) => (
-                                <Image
+                                // Tap an image to open it full screen (swiping still works as before)
+                                <Pressable
                                     key={i}
-                                    source={{ uri }}
-                                    style={{ width, aspectRatio: 4 / 3 }}
-                                    contentFit="cover"
-                                    transition={300}
-                                />
+                                    onPress={() => { setViewerIndex(i); setViewerVisible(true); }}
+                                >
+                                    <Image
+                                        source={{ uri }}
+                                        style={{ width, aspectRatio: 4 / 3 }}
+                                        contentFit="cover"
+                                        transition={300}
+                                    />
+                                </Pressable>
                             ))}
                         </ScrollView>
                     ) : (
@@ -492,6 +500,13 @@ export default function ListingDetailScreen() {
                     </Pressable>
                 </View>
             )}
+
+            <ImageViewerModal
+                visible={viewerVisible}
+                images={galleryImages as string[]}
+                initialIndex={viewerIndex}
+                onClose={() => setViewerVisible(false)}
+            />
 
             <BuyConfirmModal
                 visible={buyConfirmVisible}
