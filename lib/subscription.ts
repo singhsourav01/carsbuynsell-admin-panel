@@ -108,6 +108,15 @@ export function canBidOn(sub: ActiveSubscription, listingId: string): boolean {
     return !!alreadyJoined || getSlots(sub).available > 0;
 }
 
+/**
+ * A Buy Now vehicle that any buyer has claimed is visible only to the admin panel.
+ * The backend should already leave these out of user listings; this is a safety net.
+ */
+export function isClaimedListing(item: any): boolean {
+    if (item?.lst_type && item.lst_type !== "BUY_NOW") return false;
+    return ["SOLD", "RESERVED", "LOCKED"].includes(String(item?.lst_status || "").toUpperCase());
+}
+
 export const SLOTS_FULL_MESSAGE =
     "All your slots are in use by active auctions and Buy Now requests. Wait for an auction to end, or buy a new subscription for more slots.";
 

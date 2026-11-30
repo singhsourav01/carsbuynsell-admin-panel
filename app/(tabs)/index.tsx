@@ -23,6 +23,7 @@ import { sortCategoriesByPreferredSequence } from "@/utils/category-order";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { ListingSearchFilters, type VehicleFilters } from "@/components/ListingSearchFilters";
 import { apiRequestDirect } from "@/lib/auth";
+import { isClaimedListing } from "@/lib/subscription";
 
 const { width } = Dimensions.get("window");
 const CARD_W = (width - 48 - 12) / 2;
@@ -205,7 +206,7 @@ const fetchListings = useCallback(async (isRefresh = false) => {
     let json: any = {};
     try { json = JSON.parse(rawText); } catch {}
     if (res.ok && json?.data) {
-      setRecent(json.data.data || json.data.listings || []);
+      setRecent((json.data.data || json.data.listings || []).filter((i: any) => !isClaimedListing(i)));
       setPage(1);
       setHasNextPage(json.data.pagination?.hasNextPage ?? false);
     }
@@ -227,7 +228,7 @@ const loadMoreRecent = useCallback(async () => {
     let json: any = {};
     try { json = JSON.parse(rawText); } catch {}
     if (res.ok && json?.data) {
-      const newListings = json.data.data || json.data.listings || [];
+      const newListings = (json.data.data || json.data.listings || []).filter((i: any) => !isClaimedListing(i));
       if (newListings.length > 0) {
         setRecent(prev => [...prev, ...newListings]);
         setPage(nextPage);

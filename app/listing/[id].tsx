@@ -22,7 +22,7 @@ import { apiRequestDirect, getToken } from "@/lib/auth";
 import { SubscriptionModal } from "@/components/SubscriptionModal";
 import { BuyConfirmModal } from "@/components/BuyConfirmModal";
 import { ImageViewerModal } from "@/components/ImageViewerModal";
-import { alertSlotsFull, canBidOn, fetchMySubscription } from "@/lib/subscription";
+import { alertSlotsFull, canBidOn, fetchMySubscription, isClaimedListing } from "@/lib/subscription";
 
 const { width } = Dimensions.get("window");
 
@@ -72,7 +72,10 @@ export default function ListingDetailScreen() {
                 listingData = {};
             }
 
-            if (listingRes.ok && listingData?.data) {
+            if (listingRes.ok && listingData?.data && isClaimedListing(listingData.data)) {
+                // Claimed by a buyer — no longer visible to other users
+                setError("This vehicle is no longer available.");
+            } else if (listingRes.ok && listingData?.data) {
                 console.log("[DEBUG] Listing loaded successfully");
                 setListing(listingData.data);
 

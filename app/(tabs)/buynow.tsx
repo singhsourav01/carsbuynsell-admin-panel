@@ -14,7 +14,7 @@ import { formatCurrency } from "@/utils/formatters";
 import { apiRequestDirect } from "@/lib/auth";
 import { SubscriptionModal } from "@/components/SubscriptionModal";
 import { BuyConfirmModal } from "@/components/BuyConfirmModal";
-import { alertSlotsFull, canBidOn, fetchMySubscription } from "@/lib/subscription";
+import { alertSlotsFull, canBidOn, fetchMySubscription, isClaimedListing } from "@/lib/subscription";
 import { ListingSearchFilters, type ListingCategory, type VehicleFilters } from "@/components/ListingSearchFilters";
 
 const EMPTY_FILTERS: VehicleFilters = {
@@ -193,7 +193,7 @@ export default function BuyNowScreen() {
   // and vehicles already claimed by a buyer must not be shown to anyone else.
   const onlyBuyNow = (items: any[]) => items.filter((i) =>
     (!i?.lst_type || i.lst_type === "BUY_NOW") &&
-    !["SOLD", "RESERVED", "LOCKED"].includes(String(i?.lst_status || "").toUpperCase()),
+    !isClaimedListing(i),
   );
 
   const parseListings = (data: any) => {
