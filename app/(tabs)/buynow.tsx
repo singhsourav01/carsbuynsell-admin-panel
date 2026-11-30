@@ -115,7 +115,16 @@ export default function BuyNowScreen() {
       try { data = JSON.parse(rawText); } catch { data = {}; }
       if (res.ok) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        // The vehicle is now reserved for this buyer, so it leaves the shared list.
+        setListings((prev) => prev.filter((i) => i.lst_id !== item.lst_id));
+        setTotalCount((c) => (c === null ? c : Math.max(0, c - 1)));
         Alert.alert("Purchase Successful!", data?.message || "You have successfully purchased this vehicle.");
+      } else if (res.status === 409) {
+        // Another buyer got there first — drop it from the list.
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        setListings((prev) => prev.filter((i) => i.lst_id !== item.lst_id));
+        setTotalCount((c) => (c === null ? c : Math.max(0, c - 1)));
+        Alert.alert("Vehicle Unavailable", data?.message || "This vehicle has just been taken by another buyer.");
       } else {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         Alert.alert("Purchase Failed", data?.message || "Something went wrong. Please try again.");
@@ -181,7 +190,11 @@ export default function BuyNowScreen() {
   }, [appliedFilters, debouncedSearch, selectedCategory]);
 
   // Only Buy Now vehicles belong in this section
-  const onlyBuyNow = (items: any[]) => items.filter((i) => !i?.lst_type || i.lst_type === "BUY_NOW");
+  // and vehicles already claimed by a buyer must not be shown to anyone else.
+  const onlyBuyNow = (items: any[]) => items.filter((i) =>
+    (!i?.lst_type || i.lst_type === "BUY_NOW") &&
+    !["SOLD", "RESERVED", "LOCKED"].includes(String(i?.lst_status || "").toUpperCase()),
+  );
 
   const parseListings = (data: any) => {
     // Response could be data.data.data or data.data (array) or data.data.listings

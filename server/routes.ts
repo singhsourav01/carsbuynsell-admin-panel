@@ -55,6 +55,8 @@ interface BuyRequest {
   br_created_at: string;
 }
 const buyRequests: BuyRequest[] = [];
+// Buy-now locks: the first buyer to order a listing owns it exclusively
+const buyClaims: Record<string, { user_id: string; claimed_at: string }> = {};
 
 interface User {
   id: string;
@@ -723,8 +725,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/user/listings/:id/buy", (req: Request, res: Response) => {
     const listingId = req.params.id as string;
     const token = req.headers.authorization?.replace("Bearer ", "");
-    const userId = token ? (sessions[token] || "guest") : "guest";
-    const user = userId !== "guest" ? users[userId] : null;
+    const sessionUserId = token ? sessions[token] : null;
+    if (!sessionUserId) {
+      return res.status(401).json({ success: false, statusCode: 401, message: "Unauthorized" });
+    }
+    const userId = sessionUserId;
+    const user = users[userId] || null;
+
+    // First come, first served: once any user claims this vehicle, nobody else can order it.
+    closeExpiredAuctions();
+    const claim = buyClaims[listingId];
+    if (claim) {
+      if (claim.user_id === userId) {
+        return res.status(409).json({ success: false, statusCode: 409, code: "ALREADY_REQUESTED", message: "You have already requested this vehicle." });
+      }
+      return res.status(409).json({ success: false, statusCode: 409, code: "LISTING_UNAVAILABLE", message: "Sorry, this vehicle has just been taken by another buyer." });
+    }
+
+    // The claiming buyer needs a free subscription slot, which stays locked while the order is active.
+    const sub = activeSubs[userId];
+    if (!sub || sub.sub_remaining_uses <= 0) {
+      return res.status(403).json({
+        success: false,
+        statusCode: 403,
+        message: "All 3 engagement slots are in use. Wait for a slot to free up or purchase a new subscription.",
+      });
+    }
+    sub.sub_remaining_uses--;
+    buyClaims[listingId] = { user_id: userId, claimed_at: new Date().toISOString() };
+    engagements.push({
+      eng_id: generateToken(),
+      eng_user_id: userId,
+      eng_listing_id: listingId,
+      eng_type: 'BUY_NOW',
+      eng_status: 'ACTIVE',
+      eng_created_at: new Date().toISOString(),
+    });
 
     const contactName = req.body?.contact_name || user?.fullName || "Unknown Buyer";
     const contactPhone = req.body?.contact_phone || user?.phone || "";
@@ -743,13 +779,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     };
     buyRequests.push(request);
 
-    // Vehicle remains visible to all users; only buyer contact details are stored.
+    // Vehicle is now locked to this buyer and hidden from everyone else.
     return res.json({
       success: true,
       statusCode: 200,
-      data: { request_id: request.br_id, listing_id: listingId, message: "Contact details saved. Vehicle remains visible." },
-      message: "Purchase request recorded. Vehicle remains visible to users.",
+      data: { request_id: request.br_id, listing_id: listingId, message: "Vehicle reserved for you." },
+      message: "Purchase request recorded. This vehicle is now reserved for you.",
     });
+  });
+
+  /** GET /user/buy-now/claimed — listing ids claimed by other buyers (to hide them from the Buy Now list) */
+  app.get("/user/buy-now/claimed", (req: Request, res: Response) => {
+    const token = req.headers.authorization?.replace("Bearer ", "");
+    const userId = token ? sessions[token] : null;
+    const ids = Object.entries(buyClaims).filter(([, c]) => c.user_id !== userId).map(([id]) => id);
+    return res.json({ success: true, statusCode: 200, data: ids, message: "Claimed Buy Now listings" });
+  });
+
+  /** POST /admin/listings/:id/release-buy — admin cancels a Buy Now order: unlocks the vehicle and the buyer's slot */
+  app.post("/admin/listings/:id/release-buy", (req: Request, res: Response) => {
+    const listingId = req.params.id as string;
+    const claim = buyClaims[listingId];
+    if (!claim) {
+      return res.status(404).json({ success: false, statusCode: 404, message: "No active Buy Now order for this listing" });
+    }
+    const eng = engagements.find(e => e.eng_listing_id === listingId && e.eng_type === 'BUY_NOW' && e.eng_status === 'ACTIVE');
+    if (eng) {
+      eng.eng_status = 'CLOSED';
+      eng.eng_closed_at = new Date().toISOString();
+    }
+    const sub = activeSubs[claim.user_id];
+    if (sub) sub.sub_remaining_uses = Math.min(3, sub.sub_remaining_uses + 1);
+    delete buyClaims[listingId];
+    return res.json({ success: true, statusCode: 200, data: { listing_id: listingId }, message: "Buy Now order released" });
   });
 
   /** GET /admin/buy-requests — all Buy Now purchases with buyer details (newest first) */

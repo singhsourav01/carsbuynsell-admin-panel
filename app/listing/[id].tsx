@@ -133,7 +133,14 @@ export default function ListingDetailScreen() {
             try { data = JSON.parse(rawText); } catch { data = {}; }
             if (res.ok) {
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                Alert.alert("Purchase Successful!", data?.message || "You have successfully purchased this vehicle.");
+                Alert.alert("Purchase Successful!", data?.message || "You have successfully purchased this vehicle.", [
+                    { text: "OK", onPress: () => router.back() },
+                ]);
+            } else if (res.status === 409) {
+                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+                Alert.alert("Vehicle Unavailable", data?.message || "This vehicle has just been taken by another buyer.", [
+                    { text: "OK", onPress: () => router.back() },
+                ]);
             } else {
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
                 Alert.alert("Purchase Failed", data?.message || "Something went wrong. Please try again.");
