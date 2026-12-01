@@ -155,6 +155,8 @@ export default function DealsScreen() {
             const res = await apiRequestDirect(
               "GET",
               `http://65.2.10.30:3002/user/listings/${i.listing.lst_id}`,
+              undefined,
+              true,
             );
             const text = await res.text();
             let data: any = {};

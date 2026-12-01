@@ -3,7 +3,7 @@ import {
   View, Text, FlatList, Pressable, StyleSheet,
   ActivityIndicator, RefreshControl, Alert,
 } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
@@ -14,6 +14,7 @@ import { formatCurrency } from "@/utils/formatters";
 import { apiRequestDirect } from "@/lib/auth";
 import { SubscriptionModal } from "@/components/SubscriptionModal";
 import { BuyConfirmModal } from "@/components/BuyConfirmModal";
+import { markListingClaimed } from "@/lib/claimed-listings";
 import { alertSlotsFull, canBidOn, fetchMySubscription, isClaimedListing } from "@/lib/subscription";
 import { ListingSearchFilters, type ListingCategory, type VehicleFilters } from "@/components/ListingSearchFilters";
 
@@ -71,6 +72,9 @@ const VCard = memo(function VCard({ item, onBuyNow }: { item: any; onBuyNow: () 
 
 export default function BuyNowScreen() {
   const insets = useSafeAreaInsets();
+  // Re-filter claimed vehicles whenever this tab regains focus (e.g. after buying on the detail page)
+  const [, setFocusTick] = useState(0);
+  useFocusEffect(useCallback(() => { setFocusTick((t) => t + 1); }, []));
   const topPad = insets.top + (insets.top < 20 ? 67 : 0);
 
   const [listings, setListings] = useState<any[]>([]);
@@ -116,11 +120,13 @@ export default function BuyNowScreen() {
       if (res.ok) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         // The vehicle is now reserved for this buyer, so it leaves the shared list.
+        markListingClaimed(item.lst_id);
         setListings((prev) => prev.filter((i) => i.lst_id !== item.lst_id));
         setTotalCount((c) => (c === null ? c : Math.max(0, c - 1)));
         Alert.alert("Purchase Successful!", data?.message || "You have successfully purchased this vehicle.");
       } else if (res.status === 409) {
         // Another buyer got there first — drop it from the list.
+        markListingClaimed(item.lst_id);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         setListings((prev) => prev.filter((i) => i.lst_id !== item.lst_id));
         setTotalCount((c) => (c === null ? c : Math.max(0, c - 1)));
@@ -280,7 +286,7 @@ export default function BuyNowScreen() {
       />
 
       {isLoading ? <View style={styles.loadWrap}><ActivityIndicator size="large" color={Colors.primary} /></View> : (
-        <FlatList data={listings} renderItem={renderItem} keyExtractor={keyExtractor}
+        <FlatList data={listings.filter((i) => !isClaimedListing(i))} renderItem={renderItem} keyExtractor={keyExtractor}
           contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}
           onEndReached={loadMore} onEndReachedThreshold={0.4}
           ListFooterComponent={loadingMore ? <ActivityIndicator style={{ marginVertical: 16 }} color={Colors.primary} /> : null}

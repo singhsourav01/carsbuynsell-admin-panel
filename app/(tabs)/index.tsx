@@ -10,7 +10,7 @@ import {
   RefreshControl,
   ActivityIndicator,
 } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
@@ -127,6 +127,9 @@ const EMPTY_FILTERS: VehicleFilters = {
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
+  // Re-filter claimed vehicles whenever this tab regains focus (e.g. after buying)
+  const [, setFocusTick] = useState(0);
+  useFocusEffect(React.useCallback(() => { setFocusTick((t) => t + 1); }, []));
   const [activeCategory, setActiveCategory] = useState("all");
   const [featuredIdx, setFeaturedIdx] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
@@ -267,11 +270,12 @@ const handleRefresh = useCallback(() => {
   // Filter by search + category
   const query = searchQuery.trim().toLowerCase();
 
+  const visibleFeatured = featured.filter((item) => !isClaimedListing(item));
   const filteredFeatured = query
-    ? featured.filter((item) => matchesQuery(item, query))
-    : featured;
+    ? visibleFeatured.filter((item) => matchesQuery(item, query))
+    : visibleFeatured;
 
-  const filteredRecent = recent;
+  const filteredRecent = recent.filter((i: any) => !isClaimedListing(i));
 
   const renderRecent = useCallback(({ item }: { item: any }) => <MemoRecentCard item={item} />, []);
   const keyExtractor = useCallback((item: any) => item.lst_id, []);

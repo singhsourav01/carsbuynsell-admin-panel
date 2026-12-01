@@ -22,6 +22,7 @@ import { apiRequestDirect, getToken } from "@/lib/auth";
 import { SubscriptionModal } from "@/components/SubscriptionModal";
 import { BuyConfirmModal } from "@/components/BuyConfirmModal";
 import { ImageViewerModal } from "@/components/ImageViewerModal";
+import { markListingClaimed } from "@/lib/claimed-listings";
 import { alertSlotsFull, canBidOn, fetchMySubscription, isClaimedListing } from "@/lib/subscription";
 
 const { width } = Dimensions.get("window");
@@ -60,7 +61,8 @@ export default function ListingDetailScreen() {
         setError(null);
         try {
             console.log("[DEBUG] Fetching listing details...");
-            const listingRes = await apiRequestDirect("GET", `http://65.2.10.30:3002/user/listings/${id}`);
+            // Auth is sent so the buyer can still open their own purchased vehicle (order history)
+            const listingRes = await apiRequestDirect("GET", `http://65.2.10.30:3002/user/listings/${id}`, undefined, true);
             console.log("[DEBUG] Listing response status:", listingRes.status);
 
             const listingRaw = await listingRes.text();
@@ -72,7 +74,7 @@ export default function ListingDetailScreen() {
                 listingData = {};
             }
 
-            if (listingRes.ok && listingData?.data && isClaimedListing(listingData.data)) {
+            if (!isViewOnly && listingRes.ok && listingData?.data && isClaimedListing(listingData.data)) {
                 // Claimed by a buyer — no longer visible to other users
                 setError("This vehicle is no longer available.");
             } else if (listingRes.ok && listingData?.data) {
@@ -135,11 +137,13 @@ export default function ListingDetailScreen() {
             let data: any = {};
             try { data = JSON.parse(rawText); } catch { data = {}; }
             if (res.ok) {
+                markListingClaimed(String(id));
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                 Alert.alert("Purchase Successful!", data?.message || "You have successfully purchased this vehicle.", [
                     { text: "OK", onPress: () => router.back() },
                 ]);
             } else if (res.status === 409) {
+                markListingClaimed(String(id));
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
                 Alert.alert("Vehicle Unavailable", data?.message || "This vehicle has just been taken by another buyer.", [
                     { text: "OK", onPress: () => router.back() },

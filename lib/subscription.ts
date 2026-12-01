@@ -1,6 +1,10 @@
 import { Alert } from "react-native";
 import { apiRequestDirect } from "./auth";
 import RazorpayCheckout from "react-native-razorpay";
+import { isLocallyClaimed, loadClaimedListings } from "./claimed-listings";
+
+// Load persisted claimed ids as soon as the app starts
+loadClaimedListings();
 
 // ── Real backend (port 8002) handles all subscription API logic ──────────────
 const SUB_BASE = "http://65.2.10.30:3002";
@@ -98,8 +102,8 @@ export async function fetchMySubscription(): Promise<ActiveSubscription | null> 
 /**
  * Bidding on a new auction or requesting a Buy Now vehicle needs a free slot
  * (max 3 at a time, shared). Bidding again on an auction the user already
- * joined does not use another slot. Buy Now slots free up when the listing
- * stops being active.
+ * joined does not use another slot. A Buy Now purchase keeps its slot while the
+ * subscription is valid (freed only if the order is cancelled / refunded).
  */
 export function canBidOn(sub: ActiveSubscription, listingId: string): boolean {
     const alreadyJoined = sub.engagements?.some(
@@ -114,6 +118,7 @@ export function canBidOn(sub: ActiveSubscription, listingId: string): boolean {
  */
 export function isClaimedListing(item: any): boolean {
     if (item?.lst_type && item.lst_type !== "BUY_NOW") return false;
+    if (isLocallyClaimed(item?.lst_id)) return true;
     return ["SOLD", "RESERVED", "LOCKED"].includes(String(item?.lst_status || "").toUpperCase());
 }
 
